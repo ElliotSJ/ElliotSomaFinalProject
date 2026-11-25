@@ -1,0 +1,15 @@
+---
+title: "Elliot Soma Analysis Draft 1"
+author: "Elliot Sprain and Soma Enomoto"
+date: "2026-11-25"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+anes2020 <- read.csv("anes_timeseries_2020_csv_20220210.csv")
+```
+
+```{r}
+
+```
+
