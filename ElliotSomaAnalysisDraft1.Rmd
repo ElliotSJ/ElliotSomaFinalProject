@@ -5,11 +5,100 @@ date: "2026-11-25"
 output: html_document
 ---
 
+##Data Cleaning
+
+Loading the data set 
 ```{r setup, include=FALSE}
 anes2020 <- read.csv("anes_timeseries_2020_csv_20220210.csv")
 ```
 
+Assigning variables 
 ```{r}
-
+pop1 <- anes2020$V202417 #Populism measure 1: OUT-GROUP ATTITUDES: WILL OF MAJORITY SHOULD ALWAYS PREVAIL. 1=agree strongly, 5=disagree strongly
+class(pop1) 
+pop2 <- anes2020$V202425 #Populism measure 2: POST: CSES5-Q07: HOW WIDESPREAD IS CORRUPTION AMONG POLITICIANS IN US 
+class(pop2)
+libcon <- anes2020$V201200 #Self placement: PRE: 7PT SCALE LIBERAL-CONSERVATIVE SELF PLACEMENT
+class(libcon)
+thermr <- anes2020$V201157 #How would you rate: the Republican Party (0-100)
+class(thermr)
+thermd <- anes2020$V201156 #How would you rate: the Democratic Party (0-100)
+class(thermd)
+sort1 <- anes2020$V201232 #PRE: PARTY IDENTITY IMPORTANCE Question How important is being [a Democrat/a Republican/an Independent] to your identity?
+class(sort1)
+sort2 <- anes2020$V201231x #V201231x PRE: SUMMARY: PARTY ID (What party do they align with)
+class(sort2)
 ```
+
+Creating data frame
+```{r}
+rqdata <- cbind.data.frame(pop1, pop2, libcon, thermd, thermr, sort1, sort2)
+rqdata2 <- cbind.data.frame(pop1, pop2, libcon, thermd, thermr, sort1, sort2)
+```
+
+Setting missing (negative) values to NA
+```{r}
+rqdata$pop1[rqdata$pop1<0] <- NA
+rqdata$pop2[rqdata$pop2<0] <- NA
+rqdata$libcon[rqdata$libcon<0] <- NA
+rqdata$thermd[rqdata$thermd<0] <- NA
+rqdata$thermr[rqdata$thermr<0] <- NA
+rqdata$sort1[rqdata$sort1<0] <- NA
+rqdata$sort2[rqdata$sort2<0] <- NA
+```
+
+We found variables with levels outside the range listed in the codebook. This code sets those values to NA. 
+```{r}
+rqdata$libcon[rqdata$libcon>8] <- NA #Setting scores of 99 (haven't thought much about this) to NA
+rqdata$thermd[rqdata$thermd>101] <- NA #Setting scores of 998 (I don't know) to NA
+rqdata$thermr[rqdata$thermr>101] <- NA #Setting scores of 998 (I don't know) to NA
+```
+
+Centering and reverse coding 5 point agree/disagree scales
+```{r}
+rqdata2 <- rqdata #Copying data frame to make edits without affecting the main data frame
+rqdata2$pop1c <- (rqdata2$pop1-3)*-1 #strongly agree=2, strongly disagree=-2
+rqdata2$pop2c <- (rqdata2$pop2-3)*-1 #strongly agree=2, strongly disagree=-2
+rqdata2$sort1c <- (rqdata2$sort1-3)*-1#very important=2, not important=-2
+```
+
+Centering remaining scales
+```{r}
+rqdata2$sort2c <- (rqdata2$sort2-4) #Party placement. -3=strong democrat, 0=independent, 3=strong republican
+rqdata2$libconc <- (rqdata2$libcon-4) #Liberal/conservative placement. -3=extremely liberal, 0=moderate, 3=extremely convervative
+``` 
+
+Making 2 new variables: In-party score. Out-party score
+```{r}
+rqdata2$inparty <- NA
+for(i in 1:nrow(rqdata2)) {
+  if(isTRUE(rqdata2$sort2c[i]<0)) {
+    rqdata2$inparty[i] <- rqdata2$thermd[i]
+  }
+
+}
+for(i in 1:nrow(rqdata2)) {
+  if(isTRUE(rqdata2$sort2c[i]>0)) { 
+    rqdata2$inparty[i] <- rqdata2$thermr[i]
+  }
+}
+rqdata2$outparty <- NA
+for(i in 1:nrow(rqdata2)) {
+  if(isTRUE(rqdata2$sort2c[i]<0)) {
+    rqdata2$outparty[i] <- rqdata2$thermr[i]
+  }
+
+}
+for(i in 1:nrow(rqdata2)) {
+  if(isTRUE(rqdata2$sort2c[i]>0)) { 
+    rqdata2$outparty[i] <- rqdata2$thermd[i]
+  }
+}
+```
+
+Calculating difference between in and outparty score
+```{r}
+rqdata2$thermdiff <- rqdata2$inparty-rqdata2$outparty
+```
+
 
