@@ -5,6 +5,14 @@ date: "2026-11-25"
 output: html_document
 ---
 
+```{r}
+library(tidyverse)
+library(dplyr)
+library(ggplot2)
+library(jtools)
+```
+
+
 ##Data Cleaning
 
 #Loading the data set 
@@ -127,29 +135,34 @@ nrow(na.omit(rqdata2)) #Complete entries after exclusion criteria
 
 #RQ1: How is populism correlated with affective polarization (measured via feeling thermometers)?
 ```{r}
-
+pop_pol <- lm(thermdiff ~ poptotal, data=rqdata2)
+summary(pop_pol)
 ```
-
-
 
 #RQ2: How is populism correlated with ideological sorting? 
 ```{r}
-
+pop_sort <- lm(sorttotal ~ poptotal, data=rqdata2)
+summary(pop_sort)
 ```
-
-
 
 #RQ2.5: Are feeling thermometers related to ideological sorting? (Just a check that these are correlated)
 ```{r}
-
+pol_sort <- lm(thermdiff ~ sorttotal, data=rqdata2)
+summary(pol_sort)
 ```
-
-
 
 #RQ3: Does ideological sorting moderate the relationship between populism and affective polarization?
 ```{r}
-
+pop_polxsort <- lm(thermdiff ~ poptotal*sorttotal, data=rqdata2)
+summary(pop_polxsort)
 ```
 
+##Visualization
 
+```{r}
+ggplot(data=rqdata2, aes(poptotal, thermdiff)) + geom_point(shape=300) + theme_apa() + geom_smooth(method="lm") + labs(title="Populism and affective polarization", x="Populism score", y="Difference between party feelings")
+```
 
+```{r}
+ggplot(data=rqdata2, aes(poptotal, sorttotal)) + geom_point(shape=300) + theme_apa() + geom_smooth(method="lm") + labs(title="Relationship between populism and ideological sorting", x="Populism score", y="Ideological sorting score") #Shape 300 to hide the dots
+```
