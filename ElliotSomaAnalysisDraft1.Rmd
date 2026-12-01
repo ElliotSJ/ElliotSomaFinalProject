@@ -3,8 +3,8 @@ title: "Elliot Soma Analysis Draft 1"
 author: "Elliot Sprain and Soma Enomoto"
 date: "2026-11-25"
 output:
-  pdf_document: default
   html_document: default
+  pdf_document: default
 ---
 
 ```{r}
@@ -168,3 +168,9 @@ ggplot(data=rqdata2, aes(poptotal, thermdiff)) + geom_point() + theme_apa() + ge
 ```{r}
 ggplot(data=rqdata2, aes(poptotal, sorttotal)) + geom_point() + theme_apa() + geom_smooth(method="lm") + labs(title="Relationship between populism and ideological sorting", x="Populism score", y="Ideological sorting score") #Shape 300 to hide the dots
 ```
+
+##Exporting data
+```{r}
+write.csv(rqdata2, "ANES2020DataUsed.csv")
+```
+
