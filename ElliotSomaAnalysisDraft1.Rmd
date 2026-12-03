@@ -127,6 +127,13 @@ rqdata2$sort2cunweighted <- rqdata2$sort2c*5/7
 rqdata2$sorttotal <- rqdata2$sort1c+rqdata2$sort2cunweighted
 ```
 
+##Exporting data
+```{r}
+write.csv(rqdata2, "ANES2020DataUsed.csv")
+```
+
+
+
 #Sample sizes
 ```{r}
 nrow(na.omit(rqdata)) #Complete data entries on all 7 relevant measures
@@ -176,12 +183,5 @@ ggplot(data=rqdata2, aes(poptotal, sorttotal)) + geom_point() + theme_apa() + ge
 
 ```{r}
 interactions::interact_plot(pop_polxsort, pred=poptotal, modx=sorttotal, interval=TRUE, x.label="Populism score", y.label="Affective polarization", legend.main="Ideological Sorting") + theme_apa(legend.use.title = TRUE)
-
-```
-
-
-##Exporting data
-```{r}
-write.csv(rqdata2, "ANES2020DataUsed.csv")
 ```
 
