@@ -21,40 +21,40 @@ anesdata <- read.csv("SprainEnomotoANES2020.csv")
 ```
 
 
-#RQ1: How is populism correlated with affective polarization (measured via feeling thermometers)?
+# RQ1: How is populism correlated with affective polarization (measured via feeling thermometers)?
 ```{r}
-pop_pol <- lm(thermdiff ~ poptotal, data=anesdata)
+pop_pol <- lm(t_diff ~ p_tot, data=anesdata)
 summary(pop_pol)
 ```
 
-#RQ2: How is populism correlated with ideological sorting? 
+# RQ2: How is populism correlated with ideological sorting? 
 ```{r}
-pop_sort <- lm(sorttotal ~ poptotal, data=anesdata)
+pop_sort <- lm(s_tot ~ p_tot, data=anesdata)
 summary(pop_sort)
 ```
 
-#RQ2.5: Are feeling thermometers related to ideological sorting? (Just a check that these are correlated)
+# RQ2.5: Are feeling thermometers related to ideological sorting? (Just a check that these are correlated)
 ```{r}
-cor.test(anesdata$thermdiff, anesdata$sorttotal, use="complete.obs")
+cor.test(anesdata$t_diff, anesdata$s_tot, use="complete.obs")
 ```
 
-#RQ3: Does ideological sorting moderate the relationship between populism and affective polarization?
+# RQ3: Does ideological sorting moderate the relationship between populism and affective polarization?
 ```{r}
-pop_polxsort <- lm(thermdiff ~ poptotal*sorttotal, data=anesdata)
+pop_polxsort <- lm(t_diff ~ p_tot*s_tot, data=anesdata)
 summary(pop_polxsort)
 ```
 
-##Visualization
+## Visualization
 
 ```{r}
-ggplot(data=anesdata, aes(poptotal, thermdiff)) + geom_point() + theme_apa() + geom_smooth(method="lm") + labs(x="Populism score", y="Affective polarization")
+ggplot(data=anesdata, aes(p_tot, t_diff)) + geom_point() + theme_apa() + geom_smooth(method="lm") + labs(x="Populism score", y="Affective polarization")
 ```
 
 ```{r}
-ggplot(data=anesdata, aes(poptotal, sorttotal)) + geom_point() + theme_apa() + geom_smooth(method="lm") + labs(x="Populism score", y="Ideological sorting score") 
+ggplot(data=anesdata, aes(p_tot, s_tot)) + geom_point() + theme_apa() + geom_smooth(method="lm") + labs(x="Populism score", y="Ideological sorting score") 
 ```
 
 ```{r}
-interactions::interact_plot(pop_polxsort, pred=poptotal, modx=sorttotal, interval=TRUE, x.label="Populism score", y.label="Affective polarization", legend.main="Ideological Sorting") + theme_apa(legend.use.title = TRUE)
+interactions::interact_plot(pop_polxsort, pred=p_tot, modx=s_tot, interval=TRUE, x.label="Populism score", y.label="Affective polarization", legend.main="Ideological Sorting") + theme_apa(legend.use.title = TRUE)
 ```
 

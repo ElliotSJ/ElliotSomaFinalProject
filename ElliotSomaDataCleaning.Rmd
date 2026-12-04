@@ -15,118 +15,109 @@ library(jtools)
 ```
 
 
-##Data Cleaning
+## Data Cleaning
 
-#Loading the data set 
+# Loading the data set 
 ```{r setup, include=FALSE}
-anes2020 <- read.csv("anes_timeseries_2020_csv_20220210.csv")
+library(readr)
+anes2020 <- read_csv("anes_timeseries_2020_csv_20220210.csv", na = c("-1", "-5", "-6", "-7", "-8", "-9", "998"))
+
 ```
 
-#Assigning variables 
+
+# Creating data frame
 ```{r}
-pop1 <- anes2020$V202417 #Populism measure 1: OUT-GROUP ATTITUDES: WILL OF MAJORITY SHOULD ALWAYS PREVAIL. 1=agree strongly, 5=disagree strongly
-class(pop1) 
-pop2 <- anes2020$V202425 #Populism measure 2: POST: CSES5-Q07: HOW WIDESPREAD IS CORRUPTION AMONG POLITICIANS IN US 
-class(pop2)
-libcon <- anes2020$V201200 #Self placement: PRE: 7PT SCALE LIBERAL-CONSERVATIVE SELF PLACEMENT
-class(libcon)
-thermr <- anes2020$V201157 #How would you rate: the Republican Party (0-100)
-class(thermr)
-thermd <- anes2020$V201156 #How would you rate: the Democratic Party (0-100)
-class(thermd)
-sort1 <- anes2020$V201232 #PRE: PARTY IDENTITY IMPORTANCE Question How important is being [a Democrat/a Republican/an Independent] to your identity?
-class(sort1)
-sort2 <- anes2020$V201231x #V201231x PRE: SUMMARY: PARTY ID (What party do they align with)
-class(sort2)
+anesselect <- select(anes2020, V202417, V202425, V201200, V201156, V201157, V201232, V201231x)
+colnames(anesselect) <- c("p_maj", "p_cor", "sp_lico", "t_dem", "t_rep", "s_imp", "s_ide")
 ```
 
-#Creating data frame
+One variable has scores of 99, outside our workable range. This code sets those values to NA. 
+This could not be done when loading data, due to 99 being a valid score in the feeling thermometers
 ```{r}
-anesselect <- cbind.data.frame(pop1, pop2, libcon, thermd, thermr, sort1, sort2)
+anesselect$sp_lico[anesselect$sp_lico>8] <- NA #Setting scores of 99 (haven't thought much about this) to NA
 ```
 
-#Setting missing (negative) values to NA
+# Checking Variable Class
 ```{r}
-anesselect$pop1[anesselect$pop1<0] <- NA
-anesselect$pop2[anesselect$pop2<0] <- NA
-anesselect$libcon[anesselect$libcon<0] <- NA
-anesselect$thermd[anesselect$thermd<0] <- NA
-anesselect$thermr[anesselect$thermr<0] <- NA
-anesselect$sort1[anesselect$sort1<0] <- NA
-anesselect$sort2[anesselect$sort2<0] <- NA
+#Populism measure 1: OUT-GROUP ATTITUDES: WILL OF MAJORITY SHOULD ALWAYS PREVAIL. 1=agree strongly, 5=disagree strongly
+class(anesselect$p_maj) 
+#Populism measure 2: POST: CSES5-Q07: HOW WIDESPREAD IS CORRUPTION AMONG POLITICIANS IN US 
+class(anesselect$p_cor)
+#Self placement: PRE: 7PT SCALE LIBERAL-CONSERVATIVE SELF PLACEMENT
+class(anesselect$sp_lico)
+#How would you rate: the Republican Party (0-100)
+class(anesselect$t_rep)
+#How would you rate: the Democratic Party (0-100)
+class(anesselect$t_dem)
+#PRE: PARTY IDENTITY IMPORTANCE Question How important is being [a Democrat/a Republican/an Independent] to your identity?
+class(anesselect$s_imp)
+#V201231x PRE: SUMMARY: PARTY ID (What party do they align with)
+class(anesselect$s_ide)
 ```
 
-#We found variables with levels outside the range listed in the codebook. This code sets those values to NA. 
+# Centering and reverse coding 5 point agree/disagree scales
 ```{r}
-anesselect$libcon[anesselect$libcon>8] <- NA #Setting scores of 99 (haven't thought much about this) to NA
-anesselect$thermd[anesselect$thermd>101] <- NA #Setting scores of 998 (I don't know) to NA
-anesselect$thermr[anesselect$thermr>101] <- NA #Setting scores of 998 (I don't know) to NA
+anesselect$p_maj_cent <- (anesselect$p_maj-3)*-1 #strongly agree=2, strongly disagree=-2
+anesselect$p_cor_cent <- (anesselect$p_cor-3)*-1 #strongly agree=2, strongly disagree=-2
+anesselect$s_imp_cent <- (anesselect$s_imp-3)*-1#very important=2, not important=-2
 ```
 
-#Centering and reverse coding 5 point agree/disagree scales
+# Centering remaining scales to make strong left placement -3 and strong right placement 3
 ```{r}
-anesselect2 <- anesselect #Copying data frame to make edits without affecting the main data frame
-anesselect2$pop1c <- (anesselect2$pop1-3)*-1 #strongly agree=2, strongly disagree=-2
-anesselect2$pop2c <- (anesselect2$pop2-3)*-1 #strongly agree=2, strongly disagree=-2
-anesselect2$sort1c <- (anesselect2$sort1-3)*-1#very important=2, not important=-2
-```
-
-#Centering remaining scales
-```{r}
-anesselect2$sort2c <- (anesselect2$sort2-4) #Party placement. -3=strong democrat, 0=independent, 3=strong republican
-anesselect2$libconc <- (anesselect2$libcon-4) #Liberal/conservative placement. -3=extremely liberal, 0=moderate, 3=extremely convervative
+anesselect$s_ide_cent <- (anesselect$s_ide-4) #Party placement. -3=strong democrat, 0=independent, 3=strong republican
+anesselect$sp_lico_cent <- (anesselect$sp_lico-4) #Liberal/conservative placement. -3=extremely liberal, 0=moderate, 3=extremely convervative
 ``` 
 
-#Making 2 new variables: In-party score. Out-party score
+# Making 2 new variables: In-party score. Out-party score
 ```{r}
-anesselect2$inparty <- NA
-for(i in 1:nrow(anesselect2)) {
-  if(isTRUE(anesselect2$libconc[i]<0)) {
-    anesselect2$inparty[i] <- anesselect2$thermd[i]
+anesselect$t_in <- NA
+for(i in 1:nrow(anesselect)) {
+  if(isTRUE(anesselect$sp_lico_cent[i]<0)) {
+    anesselect$t_in[i] <- anesselect$t_dem[i]
   }
 
 }
-for(i in 1:nrow(anesselect2)) {
-  if(isTRUE(anesselect2$libconc[i]>0)) { 
-    anesselect2$inparty[i] <- anesselect2$thermr[i]
+for(i in 1:nrow(anesselect)) {
+  if(isTRUE(anesselect$sp_lico_cent[i]>0)) { 
+    anesselect$t_in[i] <- anesselect$t_rep[i]
   }
 }
-anesselect2$outparty <- NA
-for(i in 1:nrow(anesselect2)) {
-  if(isTRUE(anesselect2$libconc[i]<0)) {
-    anesselect2$outparty[i] <- anesselect2$thermr[i]
+anesselect$t_out <- NA
+for(i in 1:nrow(anesselect)) {
+  if(isTRUE(anesselect$sp_lico_cent[i]<0)) {
+    anesselect$t_out[i] <- anesselect$t_rep[i]
   }
 
 }
-for(i in 1:nrow(anesselect2)) {
-  if(isTRUE(anesselect2$libconc[i]>0)) { 
-    anesselect2$outparty[i] <- anesselect2$thermd[i]
+for(i in 1:nrow(anesselect)) {
+  if(isTRUE(anesselect$sp_lico_cent[i]>0)) { 
+    anesselect$t_out[i] <- anesselect$t_dem[i]
   }
 }
 ```
 
-#Calculating difference between in and outparty score
+# Calculating difference between in-party and out-party score
 ```{r}
-anesselect2$thermdiff <- anesselect2$inparty-anesselect2$outparty
+anesselect$t_diff <- anesselect$t_in-anesselect$t_out
 ```
 
-#Creating total populism score
+# Creating total populism score
 ```{r}
-anesselect2$poptotal <- anesselect2$pop1c + anesselect2$pop2c
+anesselect$p_tot <- anesselect$p_maj_cent + anesselect$p_cor_cent
 ```
 
-#Creating total sorting score
+# Creating total sorting score
 
 Our two sorting measures have different scales. One is a five-point scale and the other is a 7-point scale. The method we are using to avoid weighting the 7-point scale more than the 5-point scale is to multiply the scores by 5/7
 ```{r}
-anesselect2$sort2cunweighted <- anesselect2$sort2c*5/7
+anesselect$s_ide_cent_unweighted <- anesselect$s_ide_cent*5/7
 ```
 
 ```{r}
-anesselect2$sorttotal <- anesselect2$sort1c+anesselect2$sort2cunweighted
+anesselect$s_tot <- anesselect$s_imp_cent+anesselect$s_ide_cent_unweighted
 ```
 
-##Exporting data
+## Exporting data
 ```{r}
-write.csv(anesselect2, "SprainEnomotoANES2020.csv")
+write.csv(anesselect, "SprainEnomotoANES2020.csv")
 ```
