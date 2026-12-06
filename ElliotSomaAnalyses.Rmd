@@ -7,6 +7,7 @@ output:
   html_document: default
 ---
 
+# Loading packages
 ```{r}
 library(tidyverse)
 library(dplyr)
@@ -16,10 +17,16 @@ library(effectsize)
 library(interactions)
 ```
 
+# Loading the data
 ```{r}
 anesdata <- read.csv("SprainEnomotoANES2020.csv")
 ```
 
+# Sample Size
+```{r}
+nrow(na.omit(anesdata)) #Complete data entries 
+
+```
 
 # RQ1: How is populism correlated with affective polarization (measured via feeling thermometers)?
 ```{r}
@@ -47,14 +54,14 @@ summary(pop_polxsort)
 ## Visualization
 
 ```{r}
-ggplot(data=anesdata, aes(p_tot, t_diff)) + geom_point() + theme_apa() + geom_smooth(method="lm") + labs(x="Populism score", y="Affective polarization")
+ggplot(data=anesdata, aes(p_tot, t_diff)) + geom_point() + theme_apa() + geom_smooth(method="lm") + labs(x="Populism score", y="Affective polarization", title="Populism and affective polarization")
 ```
 
 ```{r}
-ggplot(data=anesdata, aes(p_tot, s_tot)) + geom_point() + theme_apa() + geom_smooth(method="lm") + labs(x="Populism score", y="Ideological sorting score") 
+ggplot(data=anesdata, aes(p_tot, s_tot)) + geom_point() + theme_apa() + geom_smooth(method="lm") + labs(x="Populism score", y="Ideological sorting score", title="Populism and ideological sorting") 
 ```
 
 ```{r}
-interactions::interact_plot(pop_polxsort, pred=p_tot, modx=s_tot, interval=TRUE, x.label="Populism score", y.label="Affective polarization", legend.main="Ideological Sorting") + theme_apa(legend.use.title = TRUE)
+interactions::interact_plot(pop_polxsort, pred=p_tot, modx=s_tot, interval=TRUE, x.label="Populism score", y.label="Affective polarization", legend.main="Ideological Sorting", main.title="Moderation of ideological sorting on populism and affective polarization") + theme_apa(legend.use.title = TRUE)
 ```
 
