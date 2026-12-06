@@ -3,8 +3,8 @@ title: "Elliot and Soma Data Cleaning"
 author: "Elliot Sprain and Soma Enomoto"
 date: "2026-12-03"
 output:
-  pdf_document: default
   html_document: default
+  pdf_document: default
 ---
 
 ```{r}
