@@ -65,3 +65,68 @@ ggplot(data=anesdata, aes(p_tot, s_tot)) + geom_point() + theme_apa() + geom_smo
 interactions::interact_plot(pop_polxsort, pred=p_tot, modx=s_tot, interval=TRUE, x.label="Populism score", y.label="Affective polarization", legend.main="Ideological Sorting", main.title="Moderation of ideological sorting on populism and affective polarization") + theme_apa(legend.use.title = TRUE)
 ```
 
+## Cross Validation
+
+Create subset of data for validation. Defined k for k-fold validation. Specify training and testing samples
+```{r}
+anesvalidation <- select(anesdata, c("t_diff","p_tot","s_tot"))
+anesvalidation <- na.omit(anesvalidation)
+
+set.seed(123)
+
+k<- 10
+n<- nrow(anesvalidation)
+
+folds<- sample(rep(1:k, length.out = n))
+
+table(folds)
+
+#Create empty vector for predicted scores
+predicted<- rep(NA_real_, n)
+
+#conduct 10-fold crossval
+
+for(i in 1:k){
+train <- subset(anesvalidation, folds != i)
+test <- subset(anesvalidation, folds == i)
+cv_model <- lm(t_diff ~ p_tot*s_tot,data = train)
+predicted[folds == i] <- predict(cv_model, newdata = test)}
+```
+
+Descriptives of predicted data
+```{r}
+head(predicted, 6)
+length(predicted)
+sum(is.na(predicted))
+```
+
+Calculating correlation between predicted and actual data
+```{r}
+cv_r <- cor(anesvalidation$t_diff, predicted)
+print(cv_r)
+
+```
+
+Calculating shrinkage, the difference in effect sizes between predicted and actual data 
+```{r}
+original_r <- sqrt(summary(pop_polxsort)$r.squared)
+shrinkage <- original_r - cv_r
+print(shrinkage)
+```
+
+Calculating cross validation R-squared to see the stability of results
+```{r}
+cv_r2 <- 1 -
+  sum((anesvalidation$t_diff -
+         predicted)^2) /
+  sum((anesvalidation$t_diff -
+         mean(anesvalidation$t_diff))^2)
+print(cv_r2)
+```
+
+Plotting predicted results versus actual results
+```{r}
+anesvpredicted <- anesvalidation
+anesvpredicted$predicted <- predicted
+ggplot(anesvpredicted, aes(predicted, t_diff)) + geom_point() + theme_apa() + geom_smooth(method="lm") + labs(x="Predicted Affective Polarization Score", y="Observed Affective Polarization Score")
+```
